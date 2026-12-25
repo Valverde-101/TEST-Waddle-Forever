@@ -41,6 +41,8 @@ jobs:
           corepack enable
           corepack prepare yarn@1.22.22 --activate
           yarn install --frozen-lockfile --ignore-scripts
+      - name: Generate package metadata
+        run: node --import tsx scripts/build-packages.ts
       - name: Check TypeScript
         run: node node_modules/typescript-7/bin/tsc --noEmit --pretty false
       - name: Verify timeline and game protocol
