@@ -7,6 +7,8 @@ export type PartyServiceConfig = {
   unlockDayIndex: number;
   /** Total number of days exposed to the party runtime. */
   numOfDaysInParty: number;
+  /** Optional historical epoch for clients whose day locks use a shared calendar. */
+  dayIndexEpoch?: string;
   /** Optional late-AS3 contest metadata. Empty object keeps templated runtimes safe. */
   contestSettings?: Record<string, unknown>;
 };

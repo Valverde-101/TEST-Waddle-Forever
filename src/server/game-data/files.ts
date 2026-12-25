@@ -2221,6 +2221,7 @@ const SUBDIRECTORES = new Set([
   PARTY2015,
   // Holiday archive is isolated from the Halloween and Fair asset namespaces.
   'holiday2015',
+  'prehistoric2016',
   FAIR2015,
   'archives',
   'slegacy',

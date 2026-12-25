@@ -16,5 +16,12 @@ export function getGamesJson(d: GameData): string {
     }
   });
 
+  if (d.getPartyProgress()?.id === 'prehistoric-2016') {
+    // Native January rooms call sendJoinGame("dinodig").
+    json.dinodig = {
+      name: 'Dino Dig', room_id: '961', music_id: '0', stamp_group_id: '0',
+      path: 'dinodig/main.swf', is_as3: false, show_player_in_room: false
+    };
+  }
   return JSON.stringify(json);
 }

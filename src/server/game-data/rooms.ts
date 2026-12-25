@@ -99,6 +99,8 @@ export type RoomName = 'town' |
   'party26' |
   'party27' |
   'party99' |
+  'partysolo1' |
+  'partysolo2' |
   'pitch';
 
 
@@ -412,6 +414,8 @@ export const ROOMS: Record<RoomName, Room> = {
     name: 'Party',
     preCpipName: null
   },
+  'partysolo1': { id: 891, name: 'Party Solo 1', preCpipName: null },
+  'partysolo2': { id: 892, name: 'Party Solo 2', preCpipName: null },
   'party1': {
     id: 851,
     name: 'Party 1',

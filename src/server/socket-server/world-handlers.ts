@@ -6,6 +6,7 @@ import { doubleFilter } from "@common/utils";
 import { handleAbortCard, handleCardJitsuAction, handleEnterCardGame, handleQuitCard, handleSendCardJitsuStampInfo, handleUpdateCardSeats, isCardJitsuGuard } from "./handlers/card";
 import { handleDeleteMailFromPenguin, handleDeletePostcard, handleGetMail, handleMailTotal, handleSendCard, handleSendMail, handleSetMailCheck } from "./handlers/mail";
 import { handleCheckName } from "./handlers/create";
+import { handleDinoJoin, handleDinoDig, handleDinoAbort, handleDinoLeave, isPrehistoricDinoGame } from "./handlers/dino-dig";
 import { handleLeaveGame, handleRoomRefresh, isGameGuard } from "./handlers/game";
 import { getIglooOld, handleAddFlooring, handleAddFurniture, handleAddIgloo, handleAddIglooLayout, handleAddIglooLocation, handleCloseIgloo, handleGetAllIglooLayouts, handleGetDj3kTracks, handleGetFurniture, handleGetFurnitureNew, handleGetIglooCpip, handleGetIglooItems, handleGetIglooLikes, handleGetIglooTypes, handleGetMusicTracks, handleGetOpenIgloos, handleOpenIgloo, handleUpdateIgloo, handleUpdateIglooLayout, handleUpdateIglooNew, handleUpdateIglooOld, handleUpdateIglooType, handleUpdateMusic } from "./handlers/igloo";
 import { handleBuyNinjaCards, handleGetFireLevel, handleGetNinjaCards, handleGetNinjaLevel, handleGetNinjaRanks, handleGetWaterLevel, handleJoinFromMatchmake, handleJoinMatchmaking, handleJoinSensei, handleLeaveMatchmake } from "./handlers/ninja";
@@ -175,7 +176,12 @@ export const createWorldXtHandler = (): XtHandler => {
     r.xt('z', 'm', ['number', 'number', 'number', 'number', 'number'], handleMoveHockeyPuck, { guard: isHockeyGuard }),
     p.xt('z', 'ggd', [], handleGetPuffleLaunchData),
     p.xt('z', 'sgd', ['string'], handleSetPuffleLaunchData),
-    g.xt('z', 'zo', ['number'], handleLeaveGame, { guard: isGameGuard }),
+    g.xt('z', 'jz', [], handleDinoJoin, { guard: isPrehistoricDinoGame }),
+    g.xt('z', 'zm', ['string', 'string', 'number'], handleDinoDig, { guard: isPrehistoricDinoGame }),
+    g.xt('z', 'cz', [], handleDinoAbort, { guard: isPrehistoricDinoGame }),
+    g.xt('z', 'lz', [], handleDinoAbort, { guard: isPrehistoricDinoGame }),
+    g.xt('z', 'zo', ['number'], handleDinoLeave, { guard: isPrehistoricDinoGame }),
+    g.xt('z', 'zo', ['number'], handleLeaveGame, { guard: ctx => isGameGuard(ctx) && !isPrehistoricDinoGame(ctx) }),
     s.xt('z', 'zo', ['number'], handleEndSled, { guard: isSledGuard }),
     c.xt('z', 'zo', ['number'], handleAbortCard, { guard: isCardJitsuGuard }),
     p.xt('z', 'zr', [], handleGetSpyDrillsChallenge),

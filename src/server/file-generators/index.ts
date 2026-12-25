@@ -236,6 +236,19 @@ const getRuntimeRoomsJson: FileGenerator = (d, s) => {
     delete rooms['891'];
   }
 
+  if (d.getPartyProgress()?.id === 'prehistoric-2016') {
+    for (const id of [891, 892]) {
+      const key = id === 891 ? 'partysolo1' : 'partysolo2';
+      rooms[String(id)] = {
+        room_id: id, room_key: key, name: key,
+        display_name: id === 891 ? 'Area 501' : 'UFO',
+        music_id: 0, is_member: 0, path: key + '.swf',
+        max_users: 800, jump_enabled: false, jump_disabled: true,
+        required_item: null, short_name: key
+      };
+    }
+  }
+
   return JSON.stringify(rooms);
 };
 

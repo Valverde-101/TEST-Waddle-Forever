@@ -130,7 +130,14 @@ const sendCurrentPartyService: PenguinHandler<[]> = async ({ penguin, msg, data,
   // Use Waddle's selected historical day, NOT the computer's current date.
   // Other parties retain their already-validated service protocol untouched.
   let unlockDayIndex = service.unlockDayIndex;
-  if (partyConfig?.id === 'holiday-2015') {
+  if (service.dayIndexEpoch !== undefined) {
+    const selected = settings.getVirtualDate(0);
+    const day = Date.UTC(selected.getFullYear(), selected.getMonth(), selected.getDate());
+    const epoch = Date.parse(service.dayIndexEpoch);
+    if (Number.isFinite(epoch)) {
+      unlockDayIndex = Math.min(Math.max(0, Math.floor((day - epoch) / 86400000)), service.numOfDaysInParty - 1);
+    }
+  } else if (partyConfig?.id === 'holiday-2015') {
     const selected = settings.getVirtualDate(0);
     const selectedDayUtc = Date.UTC(selected.getFullYear(), selected.getMonth(), selected.getDate());
     const partyStartUtc = Date.UTC(2015, 11, 17);
@@ -192,7 +199,7 @@ export const handleRetrievePartyCookie: PenguinHandler<[]> = async (ctx) => {
   // emitted BEFORE lp and BEFORE features.swf is requested; replay only the
   // Holiday feature ID when the initialized client explicitly asks for its
   // cookie. Do not rebroadcast it for the already-working Halloween/Fair stack.
-  if (ctx.data.getPartyProgress()?.id === 'holiday-2015') {
+  if (['holiday-2015', 'prehistoric-2016'].includes(ctx.data.getPartyProgress()?.id ?? '')) {
     await ctx.msg.send(ctx.penguin, 'activefeatures', ctx.data.getActiveFeatures() ?? '');
   }
   await sendCurrentPartyCookie(ctx);
