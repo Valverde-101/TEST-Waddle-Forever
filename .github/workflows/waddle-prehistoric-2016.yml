@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
       NODE_ENV: dev
@@ -33,7 +33,7 @@ jobs:
           python-version: '3.11'
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
       - name: Verify archived assets
         run: python scripts/verify-prehistoric-2016.py
       - name: Install dependencies without application installers
