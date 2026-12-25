@@ -19,6 +19,7 @@ import { SPY_DRILLS_DATA } from '@server/game-logic/spy-drills';
 import { PenguinHandler, PenguinGuard, RoomHandler, WorldContext } from './handlers';
 import { handleLeaveFire } from './fire';
 import { sendModernPartyBootstrap } from './party';
+import { handleLeaveWaddle } from './room';
 
 
 function unequipPuffle(p: WorldPenguin): void {
@@ -267,6 +268,7 @@ export const handleJoinServer: PenguinHandler<[]> = async (ctx) => {
 
 export const leaveRoom: RoomHandler<[]> = async (ctx) => {
   const { room, penguin, msg, data } = ctx;
+  handleLeaveWaddle(ctx);
   room.removePenguin(penguin);
   await msg.send(room.players, 'rp', penguin.id, ...room.playerStates.map(([p, s]) => getPenguinString(data, p, s)));
 }
@@ -321,7 +323,9 @@ export const handleAddItem: PenguinHandler<[number]> = (ctx, item) => {
   prst(penguin);
 }
 
-export const handleJoinPlayerOld: PenguinHandler<[number, number]> = async (ctx, ownerId, isMember) => {
+export const handleJoinPlayerOld: PenguinHandler<number[]> = async (ctx, ...fields) => {
+  const [ownerId] = fields;
+  if (fields.length < 1 || fields.length > 2 || !Number.isSafeInteger(ownerId) || ownerId <= 0) return;
   const { world, db, data, msg, penguin } = ctx;
   const igloo = await getIglooFromId(world, db, ownerId);
   if (igloo === undefined) {

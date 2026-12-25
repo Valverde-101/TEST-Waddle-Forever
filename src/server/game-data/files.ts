@@ -32,6 +32,7 @@ const MOD = 'mod';
 const TOOL = 'tool';
 const UNKNOWN = 'unknown';
 const PARTY2015 = 'party2015';
+const FAIR2015 = 'fair2015';
 
 /** Information of all files that undergo a custom process. Used purely for internal documentation and has no use in production */
 const FILE_DOCUMENTATIONS: Record<string, FileDocumentation[]> = {
@@ -2220,6 +2221,7 @@ const SUBDIRECTORES = new Set([
   PARTY2015,
   // Holiday archive is isolated from the Halloween and Fair asset namespaces.
   'holiday2015',
+  FAIR2015,
   'archives',
   'slegacy',
   'svanilla',
