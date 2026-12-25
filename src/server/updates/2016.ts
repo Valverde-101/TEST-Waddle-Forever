@@ -1,4 +1,5 @@
 import { Update } from ".";
+import { PREHISTORIC_2016 } from "./prehistoric-2016";
 
 export const UPDATES_2016: Update[] = [
   {
@@ -112,5 +113,6 @@ export const UPDATES_2016: Update[] = [
       'play/v2/games/mine/CartSurfer.swf': 'svanilla:media/play/v2/games/mine/CartSurfer.swf',
       'play/v2/games/roundup/PuffleRoundup.swf': 'svanilla:media/play/v2/games/roundup/PuffleRoundup.swf'
     }
-  }
+  },
+  ...PREHISTORIC_2016
 ];
