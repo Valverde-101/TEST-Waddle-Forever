@@ -40,6 +40,10 @@ jobs:
         run: |
           corepack enable
           corepack prepare yarn@1.22.22 --activate
+          # The Windows compiler package is a direct dependency in this
+          # Windows-first project. TypeScript selects its Linux binary through
+          # its own optional dependencies on this portable verification runner.
+          node -e "const fs=require('fs');const p=require('./package.json');delete p.devDependencies['@typescript/typescript-win32-x64'];fs.writeFileSync('package.json',JSON.stringify(p))"
           yarn install --frozen-lockfile --ignore-scripts
       - name: Generate package metadata
         run: node --import tsx scripts/build-packages.ts
