@@ -146,7 +146,7 @@ function Assert-WaddleDependencySentinelsUnchanged {
 }
 
 try {
-  Invoke-WaddleCommandWithTimeout -Command 'Waddle-Setup.cmd' -Phase 'setup' -TimeoutSeconds 180
+  Invoke-WaddleCommandWithTimeout -Command 'Waddle-Setup.cmd' -Phase 'setup' -TimeoutSeconds 900
   $packageInfo = Join-Path $repo 'src\server\game-data\package-info.ts'
   if (-not (Test-Path -LiteralPath $packageInfo -PathType Leaf)) { throw "WADDLE_CERT=FAIL package_info_missing=$packageInfo" }
   if ((Get-Item -LiteralPath $packageInfo).Length -le 20) { throw "WADDLE_CERT=FAIL package_info_empty=$packageInfo" }

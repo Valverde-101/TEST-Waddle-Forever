@@ -76,9 +76,6 @@ jobs:
           if(-not(Test-Path -LiteralPath (Join-Path $liveRepo '.git'))){
             throw "WADDLE_CERT=FAIL canonical_git_missing repo=$liveRepo"
           }
-          if(-not(Test-Path -LiteralPath (Join-Path $liveRepo 'node_modules') -PathType Container)){
-            throw "WADDLE_CERT=FAIL canonical_node_modules_missing repo=$liveRepo"
-          }
           $sourceModules=Join-Path $liveRepo 'node_modules'
 
           $userData=Join-Path $liveRepo 'user-data'
@@ -120,21 +117,27 @@ jobs:
             # Physical facade root; package directories are junctions. Waddle's
             # workspace code therefore preserves node_modules and dependency
             # bootstrap adopts the already-valid authoritative package tree.
-            $targetModules=Join-Path $certRepo 'node_modules'
-            New-Item -ItemType Directory -Force -Path $targetModules | Out-Null
             $junctionCount=0
             $fileCount=0
-            foreach($entry in @(Get-ChildItem -LiteralPath $sourceModules -Force)){
-              $dest=Join-Path $targetModules $entry.Name
-              if($entry.PSIsContainer){
-                New-Item -ItemType Junction -Path $dest -Target $entry.FullName -ErrorAction Stop | Out-Null
-                $junctionCount++
-              } else {
-                Copy-Item -LiteralPath $entry.FullName -Destination $dest -Force
-                $fileCount++
+            if(Test-Path -LiteralPath $sourceModules -PathType Container){
+              $targetModules=Join-Path $certRepo 'node_modules'
+              New-Item -ItemType Directory -Force -Path $targetModules | Out-Null
+              foreach($entry in @(Get-ChildItem -LiteralPath $sourceModules -Force)){
+                $dest=Join-Path $targetModules $entry.Name
+                if($entry.PSIsContainer){
+                  New-Item -ItemType Junction -Path $dest -Target $entry.FullName -ErrorAction Stop | Out-Null
+                  $junctionCount++
+                } else {
+                  Copy-Item -LiteralPath $entry.FullName -Destination $dest -Force
+                  $fileCount++
+                }
               }
+              if($junctionCount -lt 1){throw "WADDLE_CERT=FAIL dependency_facade_empty source=$sourceModules"}
+            } else {
+              # A clean canonical checkout has no dependencies yet. Install them
+              # in this disposable worktree through the normal setup bootstrap.
+              Write-Host "WADDLE_CERT_DEPENDENCIES=INFO mode=isolated_bootstrap source_missing=$sourceModules"
             }
-            if($junctionCount -lt 1){throw "WADDLE_CERT=FAIL dependency_facade_empty source=$sourceModules"}
 
             if(-not(Test-Path -LiteralPath $probe -PathType Leaf)){throw "WADDLE_USER_DATA_PRESERVATION=FAIL reason=sentinel_removed path=$probe"}
             if((Get-Content -LiteralPath $probe -Raw).Trim() -ne $probeValue){throw 'WADDLE_USER_DATA_PRESERVATION=FAIL reason=sentinel_changed'}
