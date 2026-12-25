@@ -208,9 +208,12 @@ const handleCardJitsuPick: CardHandler<[number]> = (ctx, sessionId) => {
           getStamp(data, msg, winnerNinja.player, Stamp.MatchMaster);
         }
 
-        // beating Sensei without Ninja Mask
-        if (card.sensei && !penguin.ninja.isNinja) {
-          penguin.ninja.becomeNinja();
+        // Award the mask to the winner of the Sensei match.
+        if (loserNinja instanceof Sensei &&
+            winnerNinja.player.ninja.cardRank >= CardJitsuProgress.MAX_RANK &&
+            !winnerNinja.player.ninja.isNinja) {
+          winnerNinja.player.ninja.becomeNinja();
+          prst(winnerNinja.player);
         }
       }
       if (loserNinja instanceof NinjaPlayer) {

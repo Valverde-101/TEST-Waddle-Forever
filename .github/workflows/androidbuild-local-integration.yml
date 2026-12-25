@@ -19,9 +19,10 @@ env:
 # read-only junctions to the canonical packages. SWF analysis alone reuses its
 # historical cache because that cache is analysis state, not live runtime state.
 concurrency:
-  # Only the newest PR/source SHA is useful for the interactive preview. Cancel
-  # obsolete certification runs so they cannot monopolize the physical runner.
-  group: waddle-certification-live-repo-test-waddle-forever
+  # A new Holiday commit must not cancel Fair/Halloween certification (or dev).
+  # Supersede only obsolete SHAs from this same PR/branch; exact-SHA gates still
+  # reject unvalidated source before any preview can activate.
+  group: waddle-certification-live-repo-test-waddle-forever-${{ github.event.pull_request.number || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -75,9 +76,6 @@ jobs:
           if(-not(Test-Path -LiteralPath (Join-Path $liveRepo '.git'))){
             throw "WADDLE_CERT=FAIL canonical_git_missing repo=$liveRepo"
           }
-          if(-not(Test-Path -LiteralPath (Join-Path $liveRepo 'node_modules') -PathType Container)){
-            throw "WADDLE_CERT=FAIL canonical_node_modules_missing repo=$liveRepo"
-          }
           $sourceModules=Join-Path $liveRepo 'node_modules'
 
           $userData=Join-Path $liveRepo 'user-data'
@@ -119,21 +117,27 @@ jobs:
             # Physical facade root; package directories are junctions. Waddle's
             # workspace code therefore preserves node_modules and dependency
             # bootstrap adopts the already-valid authoritative package tree.
-            $targetModules=Join-Path $certRepo 'node_modules'
-            New-Item -ItemType Directory -Force -Path $targetModules | Out-Null
             $junctionCount=0
             $fileCount=0
-            foreach($entry in @(Get-ChildItem -LiteralPath $sourceModules -Force)){
-              $dest=Join-Path $targetModules $entry.Name
-              if($entry.PSIsContainer){
-                New-Item -ItemType Junction -Path $dest -Target $entry.FullName -ErrorAction Stop | Out-Null
-                $junctionCount++
-              } else {
-                Copy-Item -LiteralPath $entry.FullName -Destination $dest -Force
-                $fileCount++
+            if(Test-Path -LiteralPath $sourceModules -PathType Container){
+              $targetModules=Join-Path $certRepo 'node_modules'
+              New-Item -ItemType Directory -Force -Path $targetModules | Out-Null
+              foreach($entry in @(Get-ChildItem -LiteralPath $sourceModules -Force)){
+                $dest=Join-Path $targetModules $entry.Name
+                if($entry.PSIsContainer){
+                  New-Item -ItemType Junction -Path $dest -Target $entry.FullName -ErrorAction Stop | Out-Null
+                  $junctionCount++
+                } else {
+                  Copy-Item -LiteralPath $entry.FullName -Destination $dest -Force
+                  $fileCount++
+                }
               }
+              if($junctionCount -lt 1){throw "WADDLE_CERT=FAIL dependency_facade_empty source=$sourceModules"}
+            } else {
+              # A clean canonical checkout has no dependencies yet. Install them
+              # in this disposable worktree through the normal setup bootstrap.
+              Write-Host "WADDLE_CERT_DEPENDENCIES=INFO mode=isolated_bootstrap source_missing=$sourceModules"
             }
-            if($junctionCount -lt 1){throw "WADDLE_CERT=FAIL dependency_facade_empty source=$sourceModules"}
 
             if(-not(Test-Path -LiteralPath $probe -PathType Leaf)){throw "WADDLE_USER_DATA_PRESERVATION=FAIL reason=sentinel_removed path=$probe"}
             if((Get-Content -LiteralPath $probe -Raw).Trim() -ne $probeValue){throw 'WADDLE_USER_DATA_PRESERVATION=FAIL reason=sentinel_changed'}
@@ -185,6 +189,23 @@ jobs:
             -RunnerName $env:RUNNER_NAME `
             -AndroidBuildRoot $env:ANDROIDBUILD_ROOT
           if($LASTEXITCODE -ne 0){throw "WADDLE_CERT=FAIL certification_exit=$LASTEXITCODE"}
+
+      - name: Regression-test diagnostic triage and exact SWF resource correlation
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $repo=$env:WADDLE_CERT_REPO
+          $node=Join-Path $env:ANDROIDBUILD_ROOT 'Tools\Node\20.19.0\x64\node.exe'
+          $test=Join-Path $repo 'scripts\waddle-diagnostic-evidence-test.cjs'
+          $compiled=Join-Path $repo 'compiled\client\diagnostic-evidence.js'
+          if(-not(Test-Path -LiteralPath $node -PathType Leaf)){throw "WADDLE_DIAGNOSTIC_EVIDENCE=FAIL node_missing=$node"}
+          if(-not(Test-Path -LiteralPath $test -PathType Leaf)){throw "WADDLE_DIAGNOSTIC_EVIDENCE=FAIL test_missing=$test"}
+          if(-not(Test-Path -LiteralPath $compiled -PathType Leaf)){throw "WADDLE_DIAGNOSTIC_EVIDENCE=FAIL compiled_module_missing=$compiled"}
+          Push-Location $repo
+          try {
+            & $node $test
+            if($LASTEXITCODE -ne 0){throw "WADDLE_DIAGNOSTIC_EVIDENCE=FAIL exit=$LASTEXITCODE"}
+          } finally { Pop-Location }
 
       - name: Verify portable penguin storage recovery
         shell: powershell

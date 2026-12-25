@@ -64,6 +64,53 @@ const getRuntimePathsJson: FileGenerator = (d) => {
   return JSON.stringify(paths);
 };
 
+const FAIR_2015_PARTY_ROUTE = 'play/v2/content/global/content/party.swf';
+
+/**
+ * Waddle's base game crumbs predate the 2015 Fair and several entries still
+ * point at legacy non-cp_party_games URLs. While the isolated Fair controller
+ * is mounted, advertise only preserved Fair game files that actually exist.
+ * Outside the Fair window getGamesJson remains byte-for-byte behaviorally
+ * unchanged, so Halloween and every other timeline keep their own game table.
+ */
+const getRuntimeGamesJson: FileGenerator = (d) => {
+  const games = JSON.parse(getGamesJson(d)) as Record<string, {
+    name: string;
+    room_id: string;
+    music_id: string;
+    stamp_group_id: string;
+    path: string;
+    is_as3: boolean;
+    show_player_in_room: boolean;
+  }>;
+
+  if (d.lookupFile(FAIR_2015_PARTY_ROUTE) === 'fair2015:cpimagined/content/party.swf') {
+    const fairGames: Record<string, {
+      name: string;
+      room_id: string;
+      music_id: string;
+      stamp_group_id: string;
+      path: string;
+      is_as3: boolean;
+      show_player_in_room: boolean;
+    }> = {
+      balloon: { name: 'Balloon Pop', room_id: '942', music_id: '0', stamp_group_id: '0', path: 'cp_party_games/balloon_pop/main.swf', is_as3: false, show_player_in_room: false },
+      bell: { name: 'Ring The Bell', room_id: '943', music_id: '614', stamp_group_id: '0', path: 'cp_party_games/bell/bootstrap.swf', is_as3: false, show_player_in_room: false },
+      feed: { name: 'Feed A Puffle', room_id: '944', music_id: '0', stamp_group_id: '0', path: 'cp_party_games/feed_a_puffle/main.swf', is_as3: false, show_player_in_room: false },
+      memory: { name: 'Memory', room_id: '945', music_id: '0', stamp_group_id: '0', path: 'cp_party_games/memory_card_game/main.swf', is_as3: false, show_player_in_room: false },
+      paddle: { name: 'Puffle Paddle', room_id: '946', music_id: '0', stamp_group_id: '0', path: 'cp_party_games/paddle/bootstrap.swf', is_as3: false, show_player_in_room: false },
+      shuffle: { name: 'Puffle Shuffle', room_id: '947', music_id: '222', stamp_group_id: '0', path: 'cp_party_games/shuffle/bootstrap.swf', is_as3: false, show_player_in_room: false },
+      spin: { name: 'Spin The Wheel', room_id: '948', music_id: '618', stamp_group_id: '0', path: 'cp_party_games/spin/bootstrap.swf', is_as3: false, show_player_in_room: false },
+      bounce: { name: 'Super Hero Bounce', room_id: '961', music_id: '395', stamp_group_id: '0', path: 'cp_party_games/bounce/launcher.swf', is_as3: true, show_player_in_room: false },
+      soaker: { name: 'Puffle Soaker', room_id: '941', music_id: '0', stamp_group_id: '0', path: 'cp_party_games/puffle_soaker/main.swf', is_as3: false, show_player_in_room: false }
+    };
+
+    Object.assign(games, fairGames);
+  }
+
+  return JSON.stringify(games);
+};
+
 const HALLOWEEN_2015_MALL_ROOM_ROUTE = 'play/v2/content/global/rooms/mall.swf';
 const HALLOWEEN_2015_SCHOOL_ROOM_ROUTE = 'play/v2/content/global/rooms/school.swf';
 const HALLOWEEN_2015_SOLO_ROOM_ROUTE = 'play/v2/content/global/rooms/partysolo1.swf';
@@ -117,6 +164,8 @@ const getRuntimeRoomsJson: FileGenerator = (d, s) => {
     [key: string]: unknown;
   }>;
   const version = s.settings.version;
+  const selectedMusic = d.getRoomsMusic(s.mods.getMusic());
+  const halloween = d.getPartyProgress()?.id === 'halloween-2015';
   const communityPinActive = version >= '2017-01-31' && version < '2017-03-30';
   const coffee = rooms['110'];
 
@@ -132,7 +181,7 @@ const getRuntimeRoomsJson: FileGenerator = (d, s) => {
       room_key: 'mall',
       name: 'The Mall',
       display_name: 'The Mall',
-      music_id: 1032,
+      music_id: selectedMusic.get('mall') ?? selectedMusic.get('stage') ?? 1032,
       is_member: 0,
       path: 'mall.swf',
       max_users: 80,
@@ -155,7 +204,7 @@ const getRuntimeRoomsJson: FileGenerator = (d, s) => {
       // Keep room entry deterministic and silent instead of issuing a guaranteed
       // 404 that can race the room transition. Restore audio only from verified
       // 2015 evidence.
-      music_id: 0,
+      music_id: halloween ? 0 : (selectedMusic.get('school') ?? selectedMusic.get('eco') ?? 0),
       is_member: 0,
       path: 'school.swf',
       max_users: 80,
@@ -284,8 +333,8 @@ const GET_GENERATORS: Record<string, FileGenerator> = {
   'play/en/web_service/game_configs/stage_script_messages.json': getStageScriptMessagesJson,
   'play/en/web_service/game_configs/paths.json': getRuntimePathsJson,
   'play/v2/content/global/crumbs/global_crumbs.swf': getGlobalCrumbsSwf,
-  'play/en/web_service/game_configs/games.json': getGamesJson,
-  'en/web_service/games.json': getGamesJson,
+  'play/en/web_service/game_configs/games.json': getRuntimeGamesJson,
+  'en/web_service/games.json': getRuntimeGamesJson,
   'play/en/web_service/game_configs/paper_items.json': getPaperItemsJson,
   'play/en/web_service/game_configs/rooms.json': getRuntimeRoomsJson,
   'setup.xml': getSetupXml,

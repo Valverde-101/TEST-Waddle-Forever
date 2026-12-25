@@ -214,7 +214,7 @@ export const downloadMediaFolder = async (
   const folderDestination = path.join(MEDIA_DIRECTORY, mediaName);
 
   try {
-    await download(`https://github.com/nhaar/Waddle-Forever/releases/download/v${VERSION}/${mediaName}.zip`, zipDir, mediaName);
+    await download(`https://cdn.waddleforever.com/${mediaName}-${VERSION}.zip`, zipDir, mediaName);
     await unzip(zipDir, folderDestination);
     fs.writeFileSync(path.join(folderDestination, '.version'), VERSION);
     onSuccess();
