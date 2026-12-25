@@ -44,6 +44,10 @@ jobs:
           # Windows-first project. TypeScript selects its Linux binary through
           # its own optional dependencies on this portable verification runner.
           node -e "const fs=require('fs');const p=require('./package.json');delete p.devDependencies['@typescript/typescript-win32-x64'];fs.writeFileSync('package.json',JSON.stringify(p))"
+          # The application disables optional packages for its Windows
+          # bootstrap. The verification runner needs esbuild and TypeScript's
+          # platform binaries, with package lifecycle scripts still disabled.
+          sed -i '/^--ignore-optional true$/d' .yarnrc
           yarn install --frozen-lockfile --ignore-scripts
       - name: Generate package metadata
         run: node --import tsx scripts/build-packages.ts
